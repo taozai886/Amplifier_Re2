@@ -1,0 +1,15 @@
+# Private/exported vendor files awaiting review; keep locally, not in Git.
+/local-only/
+
+# LaTeX compilation artifacts
+*.aux
+*.log
+*.out
+*.xdv
+*.synctex.gz
+*.toc
+
+# OS/editor temporary files
+Thumbs.db
+.DS_Store
+~$*

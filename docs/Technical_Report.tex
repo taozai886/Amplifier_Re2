@@ -1,0 +1,235 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec,xeCJK,graphicx,xcolor,amsmath,fancyhdr}
+\usepackage[left=23mm,right=23mm,top=24mm,bottom=23mm,headheight=16pt,headsep=17pt,footskip=29pt]{geometry}
+\setCJKmainfont[BoldFont=SimHei]{SimSun}
+\setCJKsansfont[BoldFont=Microsoft YaHei Bold]{Microsoft YaHei}
+\setmainfont{Times New Roman}
+\setsansfont{Arial}
+\definecolor{ink}{HTML}{142F46}
+\definecolor{sea}{HTML}{006E70}
+\definecolor{muted}{HTML}{465D70}
+\definecolor{line}{HTML}{B0C7C9}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\small\color{sea}Amplifier-Re\textsuperscript{2}\quad Open Hardware}
+\fancyhead[R]{\sffamily\small\color{muted}USB 解码耳放\quad Rev 2.2}
+\fancyfoot[L]{\small\color{muted}Amplifier-Re\textsuperscript{2}\quad CERN-OHL-S-2.0}
+\fancyfoot[R]{\color{sea}\sffamily\small 2026.12\enspace / \enspace\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\parindent}{2em}\setlength{\parskip}{5pt}
+\linespread{1.34}\raggedbottom
+\newcommand{\pagehead}[2]{\clearpage\noindent{\sffamily\bfseries\color{sea}#1}\par
+\noindent{\sffamily\bfseries\fontsize{21}{27}\selectfont #2}\par\vspace{4pt}}
+\newcommand{\sub}[1]{\par\vspace{5pt}\noindent{\sffamily\bfseries\color{sea}\fontsize{13}{18}\selectfont #1}\par\nobreak}
+\newcommand{\note}[1]{\par{\noindent\small\color{muted}#1\par}}
+\newcommand{\capline}[1]{\par{\centering\small\color{muted}#1\par}\vspace{3pt}}
+\newcommand{\block}[2]{\begingroup\setlength{\fboxsep}{4pt}\color{sea}\fbox{\parbox[c][12mm][c]{#1}{\centering\small\color{ink}#2}}\endgroup}
+\begin{document}
+\color{ink}
+\thispagestyle{empty}
+\begin{center}
+{\sffamily\bfseries\Large Amplifier-Re\textsuperscript{2}}\par
+{\large Open Hardware Project / Rev 2.2}\par
+\vspace{8mm}\textcolor{sea}{\rule{\linewidth}{1.1pt}}\par
+\vspace{7mm}{\color{sea}\sffamily\bfseries 开源硬件 \quad / \quad 技术报告}\par
+\vspace{5mm}{\sffamily\bfseries\fontsize{30}{38}\selectfont 便携式 USB 解码耳放}\par
+\vspace{2mm}{\large 基于 Class AB 放大器}\par
+\vspace{8mm}\includegraphics[trim=190bp 390bp 115bp 415bp,clip,width=.98\linewidth]{../images/cover.jpg}\par
+\vfill
+{\sffamily\Large\bfseries ee Tao}\par
+CERN-OHL-S-2.0\par
+\textcolor{sea}{\rule{.35\linewidth}{.6pt}}\par
+2026 年 12 月
+\end{center}
+\clearpage\setcounter{page}{1}
+
+\pagehead{01　产品的由来}{为什么需要独立的耳机解码放大器？}
+在日常听音中，部分电脑自带的 3.5 mm 接口难以提供高阻抗或低灵敏度耳机所需的输出电压；另一方面，越来越多的手机取消了传统的 3.5 mm 模拟耳机接口。为继续使用有线耳机，并在需要时获得更充足的驱动能力，本项目设计了一款同时承担 USB 音频接收、数模转换和耳机放大功能的便携式装置。
+
+\sub{高阻抗耳机需要更大的电压摆幅}
+对于阻抗近似为 $R_L$ 的耳机，若电压有效值为 $V_{\rm rms}$，输出功率近似为
+\[
+ I_{\rm rms}=\frac{V_{\rm rms}}{R_L},\qquad
+ P=\frac{V_{\rm rms}^{2}}{R_L}.
+\]
+以相同的 10 mW 输出功率为例，32 $\Omega$ 耳机需要约 0.57 V，而 300 $\Omega$ 耳机需要约 1.73 V。前者电流需求较高，后者则对电压摆幅提出更高要求。实际听音所需功率还取决于耳机的灵敏度和声压级，不能只根据阻抗判断驱动难度。
+
+\sub{设计目标}
+本机保留 USB-C 数字输入与 3.5 mm 单端立体声输出，通过双联旋钮调节音量，采用独立 DAC 与功放芯片，并由 USB 5 V 生成标称正负 9 V 模拟电源。首板设计尺寸约 70 mm × 48 mm，定位为便携原型。
+\par\begingroup\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.2}\noindent
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}p{.28\linewidth}p{.61\linewidth}@{}}\hline
+\sffamily\bfseries\color{sea} 主要功能 & \sffamily\bfseries\color{sea} 设计方案\\[3pt]\hline
+USB 音频输入 & PCM2706C，16 bit／最高 48 kHz 的 USB 音频接收\\
+数字音频解码 & PCM5102A，通过 I$^2$S 接收数字音频\\
+模拟放大 & TPA6120A2，Class AB，名义电压增益为 2\\
+耳机输出 & 3.5 mm 双声道单端，旋钮音量调节\\
+\hline\end{tabular*}\par\endgroup
+\note{设计目标与实测结果区分：板上 200 mW@32 $\Omega$ 为标示目标，尚未进行额定输出功率测量。手机端兼容性亦待独立验证。}
+
+\pagehead{02　功放方案选型}{为什么采用 Class AB？}
+便携耳机放大器并非越大功率越好。其输出级需要在音质、功耗、体积和高频干扰之间取得平衡。Class A 的输出器件在整个周期导通，静态功耗较高；Class B 在零点附近可能产生交越失真；Class AB 则让输出级在交越区域保持一定的导通重叠，从而兼顾线性与功耗。
+\par\begingroup\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.4}\noindent
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}p{.16\linewidth}p{.37\linewidth}p{.37\linewidth}@{}}\hline
+\sffamily\bfseries\color{sea} 类型 & \sffamily\bfseries\color{sea} 优势 & \sffamily\bfseries\color{sea} 主要代价\\[3pt]\hline
+Class A & 交越区线性良好 & 静态功耗和散热负担较高\\
+Class AB & 相对 A 类功耗较低，较 B 类减轻交越失真 & 依然存在导通损耗，需要合理偏置\\
+Class D & 通常效率更高 & 需关注开关噪声、EMI 和滤波\\
+\hline\end{tabular*}\par\endgroup
+
+\sub{选用 TPA6120A2 的原因}
+TPA6120A2 将 Class AB 输出级与电流反馈架构结合，适用于高速、低噪声耳机放大。其输出级能够在音乐动态变化时提供相应的电流，双电源则有利于输出信号围绕地电位摆动。本项目选择它，不是因为 Class AB 在所有指标上都优于其他类别，而是因为它在该功率等级下兼顾了线性度、功耗与实现难度。
+
+TPA6120A2 的电流反馈结构也意味着反馈电阻及其物理布线很重要。反馈电阻过小可能导致稳定性问题，较大阻值则可能带来更多噪声和带宽变化。芯片手册给出的性能是特定条件下的器件性能，不能直接等同于本项目整机的实测指标。
+
+\sub{低失真并不等于低功耗的绝对优势}
+与 Class A 相比，Class AB 的静态功耗优势更明显；与 Class D 相比，Class AB 效率通常更低。对于本机这样的模拟耳放，采用 Class AB 是一次折中设计，而不是追求最高效率的唯一选择。
+\note{参考：Texas Instruments，TPA6120A2 High Fidelity Headphone Amplifier，SLOS431B。}
+
+\pagehead{03　原理图设计}{从 USB 信号到耳机输出}
+\noindent{\sffamily\small\color{sea} 音频信号路径}\par
+\begin{center}
+\begin{tabular}{@{}ccccc@{}}
+\block{28mm}{USB-C\\USB 音频}&$\longrightarrow$&
+\block{28mm}{PCM2706C\\USB 转 I$^2$S}&$\longrightarrow$&
+\block{28mm}{PCM5102A\\数模转换}\\
+&&&&{\color{sea}$\downarrow$}\\
+\block{28mm}{3.5 mm\\耳机输出}&$\longleftarrow$&
+\block{28mm}{TPA6120A2\\Class AB 放大}&$\longleftarrow$&
+\block{28mm}{双联电位器\\音量调节}
+\end{tabular}
+\end{center}
+\noindent{\sffamily\small\color{sea} 电源路径}\par
+\begin{center}
+\block{34mm}{两路 LDO\\3.3 V USB / DAC}\,$\longleftarrow$\,
+\block{25mm}{USB 5 V\\输入保护}\,$\longrightarrow$\,
+\block{34mm}{隔离 DC--DC\\$\pm9$ V 功放}
+\end{center}
+\capline{图 1　系统原理流程。音频链路与电源链路分别进行功能划分。}
+\sub{数字接收与数模转换}
+PCM2706C 接收 USB 音频，输出 BCK、LRCK 与 DATA 三线 I$^2$S 信号。PCM5102A 利用内部 PLL 对数字音频进行转换。虽然 DAC 本身支持更高采样率，但整机 USB 输入仍受 PCM2706C 的 16 bit、48 kHz 上限约束。
+
+\sub{模拟音量与输出驱动}
+双联电位器 R18 同时调节左右声道；R19、R20 从滑动端增加对地负载，使线性旋钮的调节特性更适合音量控制。首板实际电位器为 B50K，有别于原设计 B10K，最终调节曲线需以实物测试为准。
+
+TPA6120A2 采用同相放大，R23、R24 为反馈电阻，R21、R22 为接地增益电阻，原设计均为 1 k$\Omega$。其电压增益为
+\[
+ A_v=1+\frac{R_f}{R_g}=2,\qquad 20\log_{10}A_v\approx6.02\ {\rm dB}.
+\]
+R25、R26 为 10 $\Omega$ 输出隔离电阻，有助于驱动电容性负载时的稳定性，但也会影响实际输出电压。原始完整原理图见下一页。
+
+\clearpage
+\begingroup
+\hsize=372mm\linewidth=372mm
+\special{papersize=420mm,297mm}
+\thispagestyle{empty}
+\noindent\makebox[372mm][l]{\sffamily\bfseries\large\color{sea}04\quad 图 2　完整电路原理图\hfill Amplifier-Re\textsuperscript{2}\quad / \quad Rev 2.2}\par
+\noindent\makebox[372mm][c]{\includegraphics[height=234mm]{../hardware/schematic.png}}\par
+\clearpage\endgroup
+\special{papersize=210mm,297mm}
+
+\pagehead{05　设计经验}{双电源、六层板与外围布局}
+\sub{由虚拟中点改为独立正负电源}
+早期考虑采用单电源形成约 $\pm6$ V 的虚拟中点。简单分压中点存在非零输出阻抗，负载动态变化时可能发生参考电位偏移；有源虚拟地也需要承担相应的源、灌电流。
+
+首板采用 A0509S-2WR3 隔离型 DC--DC 模块，将 USB 5 V 转换为标称正负 9 V 双电源。功放可围绕地电位获得更充足的摆幅，不再依赖简单分压中点承担耳机回流。模块带来的开关纹波、调整率、功耗与体积仍需权衡；由于整板共用 GND，这不是整机电气隔离设计。
+
+\sub{六层 PCB 是为了控制回流路径}
+版图由较少层数迭代至六层。L2 与 L5 保留连续地平面，L4 用于分割电源，L1 承担主要器件与信号，L3 与 L6 为辅助信号及地。
+\begin{center}
+\begingroup\small\setlength{\tabcolsep}{9pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{ll}
+\color{sea}\bfseries L1 & 主信号、器件面\\
+\color{sea}\bfseries L2 & \textbf{完整 GND 参考平面}\\
+\color{sea}\bfseries L3 & 辅助信号与参考地\\
+\color{sea}\bfseries L4 & \textbf{分割电源平面}\\
+\color{sea}\bfseries L5 & \textbf{完整 GND 参考平面}\\
+\color{sea}\bfseries L6 & 底面辅助信号与地\\
+\end{tabular}\endgroup\par
+\end{center}
+\capline{图 3　Rev 2.2 六层叠层功能分配。}
+减少回流路径绕行有助于降低回路面积和寄生电感；电源平面可降低布局拥挤并改善供电路径。本项目还采用盘中孔及周边接地过孔服务于功放散热焊盘，焊接时需要注意多层铜面吸热。
+
+\sub{外围电容、电阻的位置同样重要}
+去耦电容靠近相应电源引脚，反馈电阻靠近功放输入与输出节点，数字时钟避开敏感模拟输出区域，输出隔离电阻与耳机接口综合布局。元件的正确连接只是第一步，缩短实际回路、控制寄生参数和供电噪声，才是模拟 PCB 设计的重点。
+\note{依据：本地 Rev 2.2 制造检查单、BOM 与用户导出的原理图；实物板与最新 PCB 工程仍需做最终版本核对。}
+
+\pagehead{06　PCB 布局}{从原理图到实际板面}
+\begin{center}
+\includegraphics[width=.99\linewidth]{../images/PCB.png}
+\end{center}
+\capline{图 4　PCB1 实际布线与元件位置（嘉立创 EDA 导出）。}
+\sub{沿信号方向布置主要器件}
+USB-C 接口位于左侧，PCM2706C（U4）和晶振布置在左侧数字区域；PCM5102A（U5）位于板面中央，使 I$^2$S 连接和模拟输出路径相对集中。旋钮位于右上侧，TPA6120A2（U6）与 3.5 mm 耳机座位于右侧，形成由左向右的主音频路径。模拟输出走线不必横穿整个数字输入区。
+
+\noindent\begin{minipage}[c]{.53\linewidth}
+\centering
+\includegraphics[width=\linewidth]{../images/PCB_3D.png}\par
+{\small\color{muted}图 5　PCB 装配 3D 预览。}
+\end{minipage}\hfill
+\begin{minipage}[c]{.43\linewidth}
+{\sffamily\bfseries\color{sea}电源与结构安排}\par
+隔离 DC--DC 模块位于板面下方，正负电源储能电容靠近功放区域；反馈元件紧邻功放引脚。通过 3D 预览核对接口与旋钮的机械位置、元件高度及后续外壳空间。
+\end{minipage}
+\note{图 4–5 源于用户导出的当前 PCB 工程。3D 模型的阻焊、器件外观与手焊实物存在差异，重点用于布局和结构核对。}
+
+\pagehead{07　六层 PCB 布局}{信号层、参考地与电源平面}
+\begingroup
+\newcommand{\layerpic}[2]{\begin{minipage}[t]{.485\linewidth}\centering\includegraphics[trim=0bp 0bp 350bp 0bp,clip,width=\linewidth]{#1}\par{\small\color{muted}#2}\end{minipage}}
+\noindent\layerpic{../images/layers/L1.png}{L1　顶层：器件焊盘与主要走线}\hfill
+\layerpic{../images/layers/L2.png}{L2　内层 1：连续 GND 参考平面}\par\vspace{4pt}
+\noindent\layerpic{../images/layers/L3.png}{L3　内层 2：辅助信号及地}\hfill
+\layerpic{../images/layers/L4.png}{L4　内层 3：分割电源平面}\par\vspace{4pt}
+\noindent\layerpic{../images/layers/L5.png}{L5　内层 4：连续 GND 参考平面}\hfill
+\layerpic{../images/layers/L6.png}{L6　底层：辅助走线及地}\par
+\endgroup
+\capline{图 6　由顶层至底层的六层铜箔导出图。}
+L1 的布线密度明显高于其余各层，这是本设计主要信号在器件面完成连接的结果。L2、L5 的连续地平面用于提供低阻抗参考；L4 按电源网络划分铜区，为不同供电支路提供分配路径。L3 与 L6 承担少量辅助走线及地铜。六层布局使供电与回流更易规划，但实际电源纹波、串扰和稳定性仍归于后续测量验证。
+
+
+\pagehead{08　典型应用}{有线耳机的数字音频播放}
+\begin{center}
+\includegraphics[trim=1060bp 0bp 1090bp 0bp,clip,angle=-90,width=.96\linewidth]{../images/application.jpg}
+\end{center}
+\capline{图 7　USB-C 与 3.5 mm 耳机线连接后的实际工作状态。电源指示灯已亮。}
+本机通过 USB-C 接收数字音频，并将解码、音量调节、模拟放大和耳机输出集成于一块 PCB，无须在电脑侧使用原生 3.5 mm 模拟接口。
+
+\sub{首板功能验证}
+首板已完成焊接并成功播放音乐，验证了当前测试条件下从 USB 数字接收、DAC 转换到耳放输出的主功能链路。主观试听时，使用者感到乐器细节更清晰，背景伴奏更容易辨识。这一现象可能与驱动能力及模拟链路的表现有关，但尚未进行同音量盲听或客观音频测试，不能据此给出信噪比、失真等量化提升结论。
+
+\sub{待完成的客观测量}
+后续将使用假负载、示波器和音频分析方法测量频率响应、THD+N、信噪比、声道分离度以及最大无失真输出功率，记录相应的负载条件及测量带宽。
+
+\pagehead{09　不足与改进}{平衡输出与产品小型化}
+\sub{尚未配置 4.4 mm 平衡耳机接口}
+现版采用 3.5 mm 共地单端输出。后续可以考虑真正的四路有源输出或差分驱动架构，并提供 4.4 mm 平衡接口。在合理实现的前提下，可减少公共回流路径带来的声道耦合，并获得更大的差分电压摆幅。单纯更换插座或改变线材并不能自动提升音质，仍需验证差分通道匹配、噪声、失真及负载驱动能力。
+
+\sub{产品体积仍有较大的优化空间}
+\begin{center}
+\includegraphics[trim=350bp 180bp 500bp 90bp,clip,width=.91\linewidth]{../images/comparison.jpg}
+\end{center}
+\capline{图 8　与同类商业便携解码耳放 TP55（上）的实物体积对比。本项目裸板位于下方。}
+商业便携解码耳放已经实现较高集成度，而本项目仍采用较大的独立 DC--DC 模块、双联电位器与分立模拟放大器。在保持驱动能力、散热和低噪声设计的前提下，下一版可优化器件封装、模块选型及机械接口布置。照片仅用于外观大小对比，不代表产品性能高低。
+
+\pagehead{10　不足与总结}{耳机热插拔爆音与下一步}
+\sub{插入耳机瞬间出现爆音}
+在设备已工作时插入 3.5 mm 耳机，会出现瞬间爆音。插头在插入过程中不同触点依次接触，可能发生短时交叉接触；输出端直流偏置、正在播放的音频及负载突变也可能产生瞬态冲击。现阶段仅确认现象，尚未通过示波器定位根因，因此不能将爆音直接归因于某一芯片或上电过程。
+
+后续可先测量无音频时的左右声道直流偏置，再使用假负载和示波器记录插入瞬间的波形，同时检查正负电源是否出现跌落。比较播放和静音两种条件，有助于区分机械接触及电路瞬态的影响。若有需要，可增加耳机插入检测、低失真输出静音开关或继电器，并在触点稳定后解除静音。
+\begin{center}
+\block{28mm}{检测插入}\,$\rightarrow$\,
+\block{25mm}{输出静音}\,$\rightarrow$\,
+\block{28mm}{等待稳定}\,$\rightarrow$\,
+\block{25mm}{解除静音}
+\end{center}
+\capline{图 9　未来热插拔静音策略示意，尚未实现。}
+\sub{项目总结}
+本项目形成了从应用需求、功放选型、原理图设计、六层 PCB 布局到样机制作与播放验证的完整工程过程。相比仅实现音频功能，更重要的收获是理解了模拟电路中的电源拓扑、反馈路径、去耦、接地回流与器件布局之间的联系。
+
+下一版将在完成音频性能验证的基础上，引入热插拔保护、探索真正的平衡输出架构，并推进整机小型化，使这一原型逐步成为更成熟的便携音频产品。
+\sub{参考资料}
+{\small
+[1] Texas Instruments. TPA6120A2 High Fidelity Headphone Amplifier, SLOS431B, Rev. B.\par
+[2] Texas Instruments. PCM2706C USB Audio Device, product information and datasheet.\par
+[3] Texas Instruments. PCM510xA Audio Stereo DAC, SLAS859C, Rev. C.\par
+[4] Amplifier-Re\textsuperscript{2} Rev 2.2 工程、制造检查单、BOM 及首板调试记录（2026 年 12 月）。\par
+}
+\end{document}
